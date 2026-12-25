@@ -31,15 +31,15 @@ body{font-family:"Mono",ui-monospace,Menlo,Consolas,monospace;-webkit-font-smoot
 .show .countdown{transition:opacity 1s .7s,transform 1s .7s;opacity:1;transform:none}
 @keyframes rise{to{opacity:1;transform:none;filter:none}}
 
-/* Final trio: the real photos, sharp, replacing the particle figures */
-.trio{position:fixed;inset:0;pointer-events:none;z-index:1;transition:transform .6s ease-out}
-.trio .ph{position:absolute;opacity:0;transform:scale(1.05);filter:blur(12px) brightness(1.8);transition:opacity 1.3s ease,filter 1.5s ease,transform 1.8s cubic-bezier(.2,.8,.2,1)}
-.trio img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 22px rgba(255,255,255,.10)) drop-shadow(0 18px 30px rgba(0,0,0,.6))}
-.trio.on .ph{opacity:1;transform:none;filter:none}
-.trio.on #ph-t1{animation:float 7s ease-in-out 1.8s infinite}
-.trio.on #ph-t2{animation:float 8s ease-in-out 2.4s infinite reverse}
-.trio.on #ph-t3{animation:float 9s ease-in-out 2s infinite}
-@keyframes float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+/* Real photos: each picture first forms from characters, then the sharp photo appears in place */
+.trio{position:fixed;inset:0;pointer-events:none;z-index:1}
+.trio .ph{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;filter:blur(14px) brightness(1.9) saturate(.6);transition:opacity .35s ease,filter .35s ease;will-change:transform,opacity}
+.trio img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 24px rgba(255,255,255,.10)) drop-shadow(0 16px 28px rgba(0,0,0,.65))}
+.trio .ph.on{opacity:1;filter:none;transition:opacity .9s ease,filter 1.2s ease}
+.trio.final #ph-t1 img{animation:float 7s ease-in-out 1s infinite}
+.trio.final #ph-t2 img{animation:float 8s ease-in-out 1.6s infinite reverse}
+.trio.final #ph-t3 img{animation:float 9s ease-in-out 1.2s infinite}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -6px}}
 .nogl .trio{display:none}
 .info,.controls{z-index:5}
 
@@ -76,5 +76,5 @@ body{font-family:"Mono",ui-monospace,Menlo,Consolas,monospace;-webkit-font-smoot
 .nogl .ctl-row .ctl{pointer-events:auto}
 .nogl .skip{display:none}
 
-@media (prefers-reduced-motion:reduce){.trio.on .ph{animation:none!important}.show .facts div{animation:none;opacity:1;transform:none;filter:none}.ctl-row,.show .countdown{transition:none}}
+@media (prefers-reduced-motion:reduce){.trio img{animation:none!important}.show .facts div{animation:none;opacity:1;transform:none;filter:none}.ctl-row,.show .countdown{transition:none}}
 @media (min-width:900px){.info{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}

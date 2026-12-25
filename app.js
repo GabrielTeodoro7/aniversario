@@ -266,8 +266,8 @@ function layout() {
     L.fig = (img) => fitRect(img, 0, 0.35, 7.0, VW * 0.94);
     L.scene = (img) => ({ x: 0, y: 0.6, h: 7.6, w: 7.6 * img.width / img.height });
     L.title = { kicker: { cx: 0, cy: 1.45, w: VW * 0.84 }, name: { cx: 0, cy: 0.0, w: VW * 0.94 } };
-    const gh = Math.min(3.3, VW * 0.72);
-    L.final = { trio: [{ key: 't1', x: -VW * 0.31, y: 2.95, h: gh }, { key: 't2', x: VW * 0.25, y: 2.95, h: gh * 0.92 }, { key: 't3', x: 0, y: 2.45, h: gh }],
+    const gh = Math.min(3.75, VW * 0.8);
+    L.final = { trio: [{ key: 't1', x: -VW * 0.3, y: 3.0, h: gh * 0.95 }, { key: 't2', x: VW * 0.25, y: 3.05, h: gh * 0.95 }, { key: 't3', x: 0, y: 2.45, h: gh }],
       kicker: { cx: 0, cy: 0.05, w: VW * 0.8 }, name: { cx: 0, cy: -1.15, w: VW * 0.94 } };
   } else {
     const short = innerHeight < 520;
@@ -284,22 +284,25 @@ function layout() {
 
 // Phase list. `at` = seconds on the show clock; built lazily (needs images + layout).
 const PH = [
-  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 2.2, close: 't1' },
-  { at: 4.6, style: 'wave', need: ['cena3', 'mask3'], build: (L) => scene(L), cam: { z: 1.0 } },
-  { at: 7.0, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 } },
-  { at: 9.4, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.5, close: 't2' },
+  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 2.2, close: 't1', photo: 't1', revealIn: 1.3 },
+  { at: 4.6, style: 'wave', need: ['cena3', 'mask3'], build: (L) => scene(L), cam: { z: 1.0 }, photo: 'cena', revealIn: 1.1 },
+  { at: 7.0, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 }, photo: 't3', revealIn: 0.9 },
+  { at: 9.4, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.5, close: 't2', photo: 't2', revealIn: 1.0 },
   { at: 13.2, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.4 },
   { at: 17.4, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
 ];
 
-function figure(key, rect, share) { return pack(capCells(gridSample(IMG[key], colsFor(IMG[key], N * share, rect), rect), N * share), { face: faceWorld(key, rect), cx: rect.x, cy: rect.y }); }
+function figure(key, rect, share) { return pack(capCells(gridSample(IMG[key], colsFor(IMG[key], N * share, rect), rect), N * share), { face: faceWorld(key, rect), cx: rect.x, cy: rect.y, rects: [{ key, ...rect }] }); }
 function faceWorld(key, rect) { const f = FACE[key]; return [rect.x - rect.w / 2 + f[0] * rect.w, rect.y + rect.h / 2 - f[1] * rect.h]; }
 function scene(L, peel) {
   const img = IMG.cena3, rect = L.scene(img);
   const cols = Math.floor(Math.sqrt(N * 0.92 * img.width / img.height));
   let cells = gridSample(img, cols, rect, { mask: IMG.mask3 });
   if (peel) cells = cells.map((c) => (c.fig ? { ...c, z: c.z + 0.35, a: Math.min(1, c.a + 0.1) } : null));
-  return pack(cells, { cx: rect.x, cy: rect.y, keepOrder: true });
+  // where the cut-out sits inside the full frame (alpha bbox of the cut-out, as fractions)
+  const b = [0.1891, 0.0497, 0.952, 1.0], sub = { key: 't3', w: rect.w * (b[2] - b[0]), h: rect.h * (b[3] - b[1]) };
+  sub.x = rect.x - rect.w / 2 + rect.w * b[0] + sub.w / 2; sub.y = rect.y + rect.h / 2 - rect.h * b[1] - sub.h / 2;
+  return pack(cells, { cx: rect.x, cy: rect.y, keepOrder: true, rects: [peel ? sub : { key: 'cena', ...rect }] });
 }
 function kicker(k) {
   if (!portrait()) return [{ text: 'FESTA DE ANIVERSÁRIO', ...k, weight: 0.5, color: kickerColor }];
@@ -384,8 +387,11 @@ function getTargets(idx) {
 
 function enterPhase(idx, styleOverride) {
   const t = getTargets(idx); if (!t) return false;
+  if (ovOn && curT) { for (let i = 0; i < N; i++) if (!DUST[i]) C[i * 4 + 3] = curT.c[i * 4 + 3]; ovOn = false; }
   phase = idx; curT = t;
   const ph = PH[idx], style = styleOverride || ph.style, now = clock;
+  ovSet(t.rects || []); $('trio').classList.toggle('final', !!ph.final);
+  revealAt = t.rects ? now + (style === 'instant' ? 0 : ph.final ? (style === 'burst' ? 1.5 : 0.6) : ph.revealIn) : Infinity;
   TG.set(interleave(t)); TC.set(t.c); TS.set(t.s); TGL.set(t.g); DUST.set(t.dust);
   swirl = 0; swirlC = [t.cx || 0, t.cy || 0];
   const span = Math.max(0.001, t.maxX - t.minX);
@@ -412,25 +418,34 @@ function enterPhase(idx, styleOverride) {
   closeAt = ph.closeAt != null && style !== 'instant' ? now + ph.closeAt : Infinity; lastFace = t.face || null;
   if (ph.info != null) infoAt = now + ph.info;
   if (ph.final) {
-    infoAt = Math.min(infoAt, now + 0.2); placeTrio(t.rects); revealAt = now + (style === 'burst' ? 1.5 : style === 'instant' ? 0 : 0.6); showControls();
+    infoAt = Math.min(infoAt, now + 0.2); showControls();
     if (style === 'burst') burstAt = now + 0.35;
   }
   return true;
 }
 function interleave(t) { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = t.x[i]; a[i * 3 + 1] = t.y[i]; a[i * 3 + 2] = t.z[i]; } return a; }
 
-function placeTrio(rects) {
-  const k = innerHeight / VH;
-  rects.forEach((r) => {
-    const el = $('ph-' + r.key).style;
-    el.left = (innerWidth / 2 + (r.x - r.w / 2) * k) + 'px'; el.top = (innerHeight / 2 - (r.y + r.h / 2) * k) + 'px';
-    el.width = (r.w * k) + 'px'; el.zIndex = r.key === 't3' ? 3 : 1;
-  });
+/* HTML photo overlays that follow the camera, so the sharp photo sits exactly on its particles */
+const OV = {}; let ovRects = [], ovOn = false;
+function ovSet(rects) {
+  ovRects = rects; const kRef = innerHeight / VH;
+  ['cena', 't1', 't2', 't3'].forEach((k) => { OV[k] = OV[k] || $('ph-' + k); OV[k].classList.remove('on'); });
+  rects.forEach((r) => { const st = OV[r.key].style; st.width = (r.w * kRef) + 'px'; st.zIndex = r.key === 't3' ? 3 : 1; });
 }
-function revealTrio() {
-  $('trio').classList.add('on');
-  // particle figures dissolve away under the sharp photos; the name stays in particles
-  for (let i = curT.figFrom; i < curT.figTo; i++) TC[i * 4 + 3] = 0;
+function ovPlace() {
+  if (!ovRects.length) return;
+  const f = innerHeight / (2 * Math.tan(FOV / 2)), kRef = innerHeight / VH, m = MV;
+  for (const r of ovRects) {
+    const vz = m[2] * r.x + m[6] * r.y + m[14]; if (vz > -0.2) continue;
+    const k = f / -vz, sx = innerWidth / 2 + (m[0] * r.x + m[4] * r.y + m[12]) * k, sy = innerHeight / 2 - (m[1] * r.x + m[5] * r.y + m[13]) * k;
+    OV[r.key].style.transform = `translate3d(${(sx - r.w * k / 2).toFixed(1)}px,${(sy - r.h * k / 2).toFixed(1)}px,0) scale(${(k / kRef).toFixed(4)})`;
+  }
+}
+function reveal() {
+  ovRects.forEach((r) => OV[r.key].classList.add('on')); ovOn = true;
+  // the character figure dissolves under the sharp photo; the name (final) stays in particles
+  const from = curT.figFrom || 0, to = curT.figTo || N;
+  for (let i = from; i < to; i++) if (!DUST[i]) TC[i * 4 + 3] = 0;
 }
 
 function burst() {
@@ -559,7 +574,7 @@ function frame(ts) {
   if (nextIdx < PH.length && clock - lag >= PH[nextIdx].at && !enterPhase(nextIdx)) lag += dt; // asset still loading: hold the timeline
   if (clock >= infoAt) { showInfo(); infoAt = Infinity; }
   if (burstAt >= 0 && clock >= burstAt && burstAt < 1e8) { burst(); burstAt = 1e9; }
-  if (clock >= revealAt) { revealAt = Infinity; revealTrio(); }
+  if (clock >= revealAt) { revealAt = Infinity; reveal(); }
   if (clock >= closeAt && lastFace) { camGoal.tx = lastFace[0]; camGoal.ty = lastFace[1] - 0.15; camGoal.x = lastFace[0]; camGoal.y = lastFace[1]; camGoal.z = D * 0.58; closeAt = Infinity; }
 
   step(dt);
@@ -573,7 +588,7 @@ function frame(ts) {
   const yaw = (Math.sin(clock * 0.21) * 0.16 * amb) + ptr.x * 0.28;
   const pitch = (Math.sin(clock * 0.17) * 0.05 * amb) - ptr.y * 0.16;
   lookAtYaw(MV, cam.x, cam.y, cam.z, cam.tx, cam.ty, 0, yaw, pitch);
-  if (phase === PH.length - 1) $('trio').style.transform = `translate(${(-ptr.x * 10).toFixed(1)}px,${(ptr.y * 8).toFixed(1)}px)`;
+  ovPlace();
   if (ctx2) { draw2d(); return; }
   gl.uniformMatrix4fv(uni.uMV, false, MV);
   gl.uniform1f(uni.uFocus, cam.z);
@@ -606,7 +621,7 @@ function skipToEnd() {
 }
 $('btn-skip').addEventListener('click', (e) => { e.stopPropagation(); skipToEnd(); });
 $('btn-replay').addEventListener('click', (e) => {
-  e.stopPropagation(); lag = 0; phase = -1; GO.fill(1e9); clock = 0; burstAt = -1; infoAt = Infinity; closeAt = Infinity; revealAt = Infinity; $('trio').classList.remove('on');
+  e.stopPropagation(); lag = 0; phase = -1; GO.fill(1e9); clock = 0; burstAt = -1; infoAt = Infinity; closeAt = Infinity; revealAt = Infinity; ovSet([]); ovOn = false;
   $('info').classList.remove('show'); root.classList.remove('show'); $('ctl-row').classList.remove('on'); $('btn-skip').classList.remove('gone');
   cam.z = D * 2.2; cam.x = cam.y = cam.tx = cam.ty = 0; built = {}; scatter();
 });
