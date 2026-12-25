@@ -264,16 +264,14 @@ function layout() {
   const L = {};
   if (portrait()) {
     L.fig = (img) => fitRect(img, 0, 0.35, 7.0, VW * 0.94);
-    L.scene = (img) => ({ x: 0, y: 0.6, h: 7.6, w: 7.6 * img.width / img.height });
-    L.title = { kicker: { cx: 0, cy: 1.45, w: VW * 0.84 }, name: { cx: 0, cy: 0.0, w: VW * 0.94 } };
+        L.title = { kicker: { cx: 0, cy: 1.45, w: VW * 0.84 }, name: { cx: 0, cy: 0.0, w: VW * 0.94 } };
     const gh = Math.min(3.75, VW * 0.8);
     L.final = { trio: [{ key: 't1', x: -VW * 0.235, y: 3.0, h: gh * 0.95 }, { key: 't2', x: VW * 0.22, y: 3.12, h: gh * 0.95 }, { key: 't3', x: -VW * 0.02, y: 2.45, h: gh }],
       kicker: { cx: 0, cy: 0.05, w: VW * 0.8 }, name: { cx: 0, cy: -1.15, w: VW * 0.94 } };
   } else {
     const short = innerHeight < 520;
     L.fig = (img) => fitRect(img, 0, 0.2, 8.0, VW * 0.8);
-    L.scene = (img) => ({ x: 0, y: 0.2, h: 9.6, w: 9.6 * img.width / img.height });
-    const tw = Math.min(VW * 0.82, 13);
+        const tw = Math.min(VW * 0.82, 13);
     L.title = { kicker: { cx: 0, cy: short ? 2.2 : 1.6, w: tw * 0.72 }, name: { cx: 0, cy: short ? 0.9 : 0.35, w: tw } };
     const nw = Math.min(VW * 0.44, 9.5);
     const gh = short ? 6.4 : 4.9, gx = -VW * 0.24, gy = short ? 0.2 : 1.55;
@@ -284,26 +282,15 @@ function layout() {
 
 // Phase list. `at` = seconds on the show clock; built lazily (needs images + layout).
 const PH = [
-  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 3.0, close: 't1', photo: 't1', revealIn: 2.5 },
-  { at: 5.8, style: 'wave', need: ['cena3', 'mask3'], build: (L) => scene(L), cam: { z: 1.0 }, photo: 'cena', revealIn: 1.9 },
-  { at: 8.8, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 }, photo: 't3', revealIn: 1.0 },
-  { at: 10.9, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 2.3, close: 't2', photo: 't2', revealIn: 1.8 },
-  { at: 14.7, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.4 },
-  { at: 18.8, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
+  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 2.0, close: 't1', revealIn: 1.6 },
+  { at: 4.0, style: 'wave', need: ['t3'], build: (L) => figure('t3', L.fig(IMG.t3), 0.9), cam: { z: 1.0 }, revealIn: 1.5 },
+  { at: 6.9, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.9, close: 't2', revealIn: 1.5 },
+  { at: 10.3, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.2 },
+  { at: 13.7, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
 ];
 
 function figure(key, rect, share) { return pack(capCells(gridSample(IMG[key], colsFor(IMG[key], N * share, rect), rect), N * share), { face: faceWorld(key, rect), cx: rect.x, cy: rect.y, rects: [{ key, ...rect }] }); }
 function faceWorld(key, rect) { const f = FACE[key]; return [rect.x - rect.w / 2 + f[0] * rect.w, rect.y + rect.h / 2 - f[1] * rect.h]; }
-function scene(L, peel) {
-  const img = IMG.cena3, rect = L.scene(img);
-  const cols = Math.floor(Math.sqrt(N * 0.92 * img.width / img.height));
-  let cells = gridSample(img, cols, rect, { mask: IMG.mask3 });
-  if (peel) cells = cells.map((c) => (c.fig ? { ...c, z: c.z + 0.35, a: Math.min(1, c.a + 0.1) } : null));
-  // where the cut-out sits inside the full frame (alpha bbox of the cut-out, as fractions)
-  const b = [0.1891, 0.0497, 0.952, 1.0], sub = { key: 't3', w: rect.w * (b[2] - b[0]), h: rect.h * (b[3] - b[1]) };
-  sub.x = rect.x - rect.w / 2 + rect.w * b[0] + sub.w / 2; sub.y = rect.y + rect.h / 2 - rect.h * b[1] - sub.h / 2;
-  return pack(cells, { cx: rect.x, cy: rect.y, keepOrder: true, rects: [peel ? sub : { key: 'cena', ...rect }] });
-}
 function kicker(k) {
   if (!portrait()) return [{ text: 'FESTA DE ANIVERSÁRIO', ...k, weight: 0.5, color: kickerColor }];
   const lh = k.w * 0.1; // two short lines read far better than one thin line on a phone
@@ -399,12 +386,8 @@ function enterPhase(idx, styleOverride) {
     const i3 = i * 3, tx = TG[i3], ty = TG[i3 + 1], r = Math.random();
     let d = 0;
     switch (style) {
-      case 'converge': d = 0.1 + r * 1.0 + (DUST[i] ? 0 : 0.2); break;
+      case 'converge': d = 0.05 + r * 0.7 + (DUST[i] ? 0 : 0.1); break;
       case 'wave': d = 0.05 + ((tx - t.minX) / span) * 0.8 + r * 0.12; { V[i3 + 2] += 2 + r * 3; } break;
-      case 'peel':
-        if (DUST[i]) { V[i3] += (P[i3] - swirlC[0]) * (0.6 + r); V[i3 + 1] += 1 + r * 2; V[i3 + 2] += 4 + r * 8; d = 0.5 + r * 0.5; }
-        else d = r * 0.08;
-        break;
       case 'spiral': { const rr = Math.hypot(tx - swirlC[0], ty - swirlC[1]); d = 0.12 + Math.min(1, rr / 4) * 0.65 + r * 0.1; swirl = 3.2; } break;
       case 'explode': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 2 + r * 7; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += (r - 0.3) * 9; d = 0.3 + Math.random() * 0.5; swirl = 1.4; } break;
       case 'burst': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 1 + r * 4; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += r * 6; d = 0.15 + Math.random() * 0.5; } break;
@@ -429,7 +412,7 @@ function interleave(t) { const a = new Float32Array(N * 3); for (let i = 0; i < 
 const OV = {}; let ovRects = [], ovOn = false;
 function ovSet(rects) {
   ovRects = rects; const kRef = innerHeight / VH;
-  ['cena', 't1', 't2', 't3'].forEach((k) => { OV[k] = OV[k] || $('ph-' + k); OV[k].classList.remove('on'); });
+  ['t1', 't2', 't3'].forEach((k) => { OV[k] = OV[k] || $('ph-' + k); OV[k].classList.remove('on'); });
   rects.forEach((r) => { const st = OV[r.key].style; st.width = (r.w * kRef) + 'px'; st.zIndex = r.key === 't3' ? 3 : 1; });
   if (rects.length) { const cx = rects.reduce((a, r) => a + r.x, 0) / rects.length, cy = rects.reduce((a, r) => a + r.y, 0) / rects.length;
     $('trio').style.setProperty('--gx', (50 + cx * kRef / innerWidth * 100).toFixed(1) + '%'); $('trio').style.setProperty('--gy', (50 - cy * 10).toFixed(1) + '%'); }
@@ -641,7 +624,7 @@ window.__dbg = () => ({ clock, phase, dpr, N });
   scatter();
   try { if (ctx2) init2d(); else initGL(); } catch (err) { console.error(err); root.classList.add('nogl'); showInfo(); showControls(); return; }
   resize();
-  const files = { t1: 'assets/img/t1.webp', cena3: 'assets/img/cena3.webp', mask3: 'assets/img/mask3.png', t2: 'assets/img/t2.webp', t3: 'assets/img/t3.webp' };
+  const files = { t1: 'assets/img/t1.webp', t3: 'assets/img/t3.webp', t2: 'assets/img/t2.webp' };
   for (const [k, src] of Object.entries(files)) loadImg(src).then((img) => { IMG[k] = img; }).catch(() => {});
   if (reduceMotion) {
     // no cinematic sequence: wait for the final assets, then show the composition still
