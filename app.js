@@ -90,13 +90,14 @@ function buildAtlas() {
 const VS = `
 attribute vec3 aPos; attribute vec4 aCol; attribute vec2 aMisc;
 uniform mat4 uMV, uP; uniform float uScale, uFocus, uMaxPt;
-varying vec4 vCol; varying vec2 vCell; varying float vBlur;
+varying vec4 vCol; varying vec2 vCell; varying float vBlur; varying float vFill;
 void main(){
   vec4 mv = uMV * vec4(aPos, 1.0);
   gl_Position = uP * mv;
   float dist = max(-mv.z, 0.1);
   float blur = clamp(abs(dist - uFocus) * 0.045 - 0.05, 0.0, 1.0);
-  float sz = aMisc.x * uScale / dist * (1.0 + blur * 1.8);
+  float sz = abs(aMisc.x) * uScale / dist * (1.0 + blur * 1.8);
+  vFill = step(0.0, aMisc.x) * smoothstep(0.35, 0.6, aCol.a); // photo/text cells only, not dust or confetti
   gl_PointSize = clamp(sz, 1.0, uMaxPt);
   vCell = vec2(mod(aMisc.y, 8.0), floor(aMisc.y / 8.0));
   vBlur = blur;
@@ -106,11 +107,11 @@ void main(){
 const FS = `
 precision mediump float;
 uniform sampler2D uAtlas;
-varying vec4 vCol; varying vec2 vCell; varying float vBlur;
+varying vec4 vCol; varying vec2 vCell; varying float vBlur; varying float vFill;
 void main(){
   vec2 pc = gl_PointCoord;
   float g = texture2D(uAtlas, (vCell + pc) / 8.0).a;
-  vec2 q = abs(pc - 0.5); g = max(g, 0.34 * (1.0 - smoothstep(0.40, 0.5, max(q.x, q.y))));
+  vec2 q = abs(pc - 0.5); g = max(g, 0.34 * vFill * (1.0 - smoothstep(0.40, 0.5, max(q.x, q.y))));
   float disc = (1.0 - smoothstep(0.12, 0.5, length(pc - 0.5))) * 0.5;
   float a = mix(g, disc, vBlur) * vCol.a;
   if (a < 0.004) discard;
@@ -302,7 +303,7 @@ function scene(L, peel) {
 }
 function kicker(k) {
   if (!portrait()) return [{ text: 'FESTA DE ANIVERSÁRIO', ...k, weight: 0.5, color: kickerColor }];
-  const lh = k.w * 0.16; // two short lines read far better than one thin line on a phone
+  const lh = k.w * 0.1; // two short lines read far better than one thin line on a phone
   return [{ text: 'FESTA DE', cx: k.cx, cy: k.cy + lh * 0.62, w: k.w * 0.55, weight: 0.45, color: kickerColor },
     { text: 'ANIVERSÁRIO', cx: k.cx, cy: k.cy - lh * 0.62, w: k.w * 0.8, weight: 0.55, color: kickerColor }];
 }
@@ -440,7 +441,7 @@ function burst() {
     P[i3] = cx + (Math.random() - 0.5) * 2; P[i3 + 1] = cy + (Math.random() - 0.5); P[i3 + 2] = Math.random() * 2;
     V[i3] = Math.cos(a) * sp; V[i3 + 1] = Math.abs(Math.sin(a)) * sp * 1.1 + 2; V[i3 + 2] = (Math.random() - 0.3) * 8;
     const c = pal[(Math.random() * pal.length) | 0]; C[i4] = c[0]; C[i4 + 1] = c[1]; C[i4 + 2] = c[2]; C[i4 + 3] = 0.95;
-    MISC[i * 2] = 0.1 + Math.random() * 0.14; MISC[i * 2 + 1] = CONF_I[(Math.random() * CONF_I.length) | 0];
+    MISC[i * 2] = -(0.1 + Math.random() * 0.14); // negative = no cell fill MISC[i * 2 + 1] = CONF_I[(Math.random() * CONF_I.length) | 0];
   }
 }
 
@@ -501,10 +502,13 @@ function init2d() {
   MASKS = MS.map((sz) => ALL.map((_, gidx) => {
     const c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(atlasCanvas, (gidx % AN) * CELL, Math.floor(gidx / AN) * CELL, CELL, CELL, 0, 0, sz, sz);
-    const d = x.getImageData(0, 0, sz, sz).data, m = new Uint8Array(sz * sz); for (let k = 0; k < m.length; k++) m[k] = Math.max(d[k * 4 + 3], 86); return m;
+    const d = x.getImageData(0, 0, sz, sz).data, m = new Uint8Array(sz * sz); for (let k = 0; k < m.length; k++) m[k] = d[k * 4 + 3]; return m;
   }));
 }
+const fillOf = (m) => m.map((v) => Math.max(v, 86));
+let MASKF = null;
 function draw2d() {
+  MASKF = MASKF || MASKS.map((set) => set.map(fillOf));
   const d = img2.data, w = img2.width, h = img2.height, f = h / (2 * Math.tan(FOV / 2)), m = MV;
   new Uint32Array(d.buffer).fill(0xff000000);
   for (let i = 0; i < T; i++) {
@@ -512,10 +516,10 @@ function draw2d() {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     const vz = m[2] * x + m[6] * y + m[10] * z + m[14]; if (vz > -0.2) continue;
     const inv = f / -vz, sx = w / 2 + (m[0] * x + m[4] * y + m[8] * z + m[12]) * inv, sy = h / 2 - (m[1] * x + m[5] * y + m[9] * z + m[13]) * inv;
-    const sz = MISC[i * 2] * inv; let mi = 0; while (mi < MS.length - 1 && MS[mi + 1] <= sz) mi++;
+    const raw = MISC[i * 2], sz = Math.abs(raw) * inv; let mi = 0; while (mi < MS.length - 1 && MS[mi + 1] <= sz) mi++;
     const S = MS[mi], x0 = (sx - S / 2) | 0, y0 = (sy - S / 2) | 0; if (x0 < 0 || y0 < 0 || x0 + S >= w || y0 + S >= h) continue;
     const blur = Math.min(1, Math.max(0, Math.abs(-vz - cam.z) * 0.045 - 0.05)), k = a * (1 - blur * 0.55) / 255;
-    const r = C[i * 4] * 255 * k, g = C[i * 4 + 1] * 255 * k, b = C[i * 4 + 2] * 255 * k, mask = MASKS[mi][MISC[i * 2 + 1] | 0];
+    const r = C[i * 4] * 255 * k, g = C[i * 4 + 1] * 255 * k, b = C[i * 4 + 2] * 255 * k, mask = (raw > 0 && a > 0.5 ? MASKF : MASKS)[mi][MISC[i * 2 + 1] | 0];
     for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) { const mv = mask[yy * S + xx]; if (!mv) continue; const o = ((y0 + yy) * w + x0 + xx) * 4; d[o] += r * mv; d[o + 1] += g * mv; d[o + 2] += b * mv; }
   }
   ctx2.putImageData(img2, 0, 0);
@@ -556,7 +560,7 @@ function frame(ts) {
   if (clock >= infoAt) { showInfo(); infoAt = Infinity; }
   if (burstAt >= 0 && clock >= burstAt && burstAt < 1e8) { burst(); burstAt = 1e9; }
   if (clock >= revealAt) { revealAt = Infinity; revealTrio(); }
-  if (clock >= closeAt && lastFace) { camGoal.tx = lastFace[0]; camGoal.ty = lastFace[1] - 0.15; camGoal.x = lastFace[0]; camGoal.y = lastFace[1]; camGoal.z = D * 0.46; closeAt = Infinity; }
+  if (clock >= closeAt && lastFace) { camGoal.tx = lastFace[0]; camGoal.ty = lastFace[1] - 0.15; camGoal.x = lastFace[0]; camGoal.y = lastFace[1]; camGoal.z = D * 0.58; closeAt = Infinity; }
 
   step(dt);
 
