@@ -48,11 +48,13 @@ const showControls = () => { $('ctl-row').classList.add('on'); $('btn-skip').cla
 const canvas = $('gl');
 const glOpts = { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false };
 let gl = canvas.getContext('webgl', glOpts) || canvas.getContext('experimental-webgl', glOpts);
-if (!gl) { root.classList.add('nogl'); showInfo(); showControls(); return; }
+// no WebGL (some in-app browsers, old phones): same show, drawn on a 2D canvas with fewer particles
+const ctx2 = gl ? null : canvas.getContext('2d');
+if (!gl && !ctx2) { root.classList.add('nogl'); showInfo(); showControls(); return; }
 
 const coarse = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
 const weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) < 4;
-const N = coarse ? (weak ? 13000 : 21000) : 38000;   // photo/text particles (spare ones become dust)
+const N = !gl ? (coarse ? 7000 : 11000) : coarse ? (weak ? 18000 : 30000) : 52000;   // photo/text particles (spare ones become dust)
 const NC = coarse ? 420 : 800;                        // confetti
 const T = N + NC;
 let dpr = Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2);
@@ -75,7 +77,7 @@ function buildAtlas() {
   const ink = [];
   ALL.forEach((ch, i) => {
     const cx = (i % AN) * CELL + CELL / 2, cy = Math.floor(i / AN) * CELL + CELL / 2 + 2;
-    x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 7; x.fillText(ch, cx, cy);
+    x.shadowColor = 'rgba(255,255,255,.8)'; x.shadowBlur = 3; x.fillText(ch, cx, cy);
     x.shadowBlur = 0; x.fillText(ch, cx, cy);
     const d = x.getImageData(cx - CELL / 2, cy - 2 - CELL / 2, CELL, CELL).data; let s = 0;
     for (let k = 3; k < d.length; k += 4) s += d[k];
@@ -93,7 +95,7 @@ void main(){
   vec4 mv = uMV * vec4(aPos, 1.0);
   gl_Position = uP * mv;
   float dist = max(-mv.z, 0.1);
-  float blur = clamp(abs(dist - uFocus) * 0.075, 0.0, 1.0);
+  float blur = clamp(abs(dist - uFocus) * 0.045 - 0.05, 0.0, 1.0);
   float sz = aMisc.x * uScale / dist * (1.0 + blur * 1.8);
   gl_PointSize = clamp(sz, 1.0, uMaxPt);
   vCell = vec2(mod(aMisc.y, 8.0), floor(aMisc.y / 8.0));
@@ -194,15 +196,15 @@ function gridSample(img, cols, rect, opts = {}) {
     let R = d[k] / 255, G = d[k + 1] / 255, B = d[k + 2] / 255;
     const lum = 0.299 * R + 0.587 * G + 0.114 * B;
     // lift shadows so dark curls still read on black, keep hue
-    R = Math.pow(R, 0.62); G = Math.pow(G, 0.62); B = Math.pow(B, 0.62);
+    R = Math.pow(R, 0.72); G = Math.pow(G, 0.72); B = Math.pow(B, 0.72);
     const u = (q + 0.5) / cols, v = (r + 0.5) / rows;
     const ex = (u - 0.5) * 2, ey = (v - 0.45) * 2;
     const bulge = Math.max(0, 1 - (ex * ex * 0.9 + ey * ey * 0.6));
     out.push({
       x: rect.x - rect.w / 2 + u * rect.w,
       y: rect.y + rect.h / 2 - v * rect.h,
-      z: bulge * rect.h * 0.07 + (lum - 0.45) * cw * 4,
-      r: R, g: G, b: B, a: 0.62 + 0.38 * a, lum, s: cw, fig: m ? m[k] > 110 : true,
+      z: bulge * rect.h * 0.06 + (lum - 0.45) * cw * 2,
+      r: R, g: G, b: B, a: 0.82 + 0.18 * a, lum, s: cw, fig: m ? m[k] > 110 : true,
     });
   }
   return out;
@@ -277,12 +279,12 @@ function layout() {
 
 // Phase list. `at` = seconds on the show clock; built lazily (needs images + layout).
 const PH = [
-  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 3.6, close: 't1' },
-  { at: 7.2, style: 'wave', need: ['cena3', 'mask3'], build: (L) => scene(L), cam: { z: 1.0 } },
-  { at: 10.8, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 } },
-  { at: 14.0, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 2.4, close: 't2' },
-  { at: 19.2, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 2.0 },
-  { at: 25.0, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L, FINAL_CYCLE[finalIdx]), cam: { z: 1.0 }, final: true },
+  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 2.2, close: 't1' },
+  { at: 4.6, style: 'wave', need: ['cena3', 'mask3'], build: (L) => scene(L), cam: { z: 1.0 } },
+  { at: 7.0, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 } },
+  { at: 9.4, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.5, close: 't2' },
+  { at: 13.2, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.4 },
+  { at: 17.4, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L, FINAL_CYCLE[finalIdx]), cam: { z: 1.0 }, final: true },
 ];
 const FINAL_CYCLE = ['t2', 't1', 't3'];
 
@@ -329,7 +331,7 @@ function pack(cells, meta) {
     if (cell) {
       t.x[i] = cell.x; t.y[i] = cell.y; t.z[i] = cell.z;
       t.c[i * 4] = cell.r; t.c[i * 4 + 1] = cell.g; t.c[i * 4 + 2] = cell.b; t.c[i * 4 + 3] = cell.a;
-      t.s[i] = cell.s * (1.45 + Math.random() * 0.25);
+      t.s[i] = cell.s * (1.28 + Math.random() * 0.12);
       const ri = Math.min(RAMP.length - 1, Math.max(0, Math.floor((0.3 + 0.7 * cell.lum) * RAMP.length + (Math.random() - 0.5) * 3)));
       t.g[i] = cell.letter !== undefined ? cell.letter : RAMP[ri];
       minX = Math.min(minX, cell.x); maxX = Math.max(maxX, cell.x);
@@ -380,17 +382,17 @@ function enterPhase(idx, styleOverride) {
     const i3 = i * 3, tx = TG[i3], ty = TG[i3 + 1], r = Math.random();
     let d = 0;
     switch (style) {
-      case 'converge': d = 0.2 + r * 1.8 + (DUST[i] ? 0 : 0.4); break;
-      case 'wave': d = 0.1 + ((tx - t.minX) / span) * 1.6 + r * 0.25; { V[i3 + 2] += 2 + r * 3; } break;
+      case 'converge': d = 0.1 + r * 1.0 + (DUST[i] ? 0 : 0.2); break;
+      case 'wave': d = 0.05 + ((tx - t.minX) / span) * 0.8 + r * 0.12; { V[i3 + 2] += 2 + r * 3; } break;
       case 'peel':
-        if (DUST[i]) { V[i3] += (P[i3] - swirlC[0]) * (0.6 + r); V[i3 + 1] += 1 + r * 2; V[i3 + 2] += 4 + r * 8; d = 0.9 + r * 0.8; }
-        else d = r * 0.15;
+        if (DUST[i]) { V[i3] += (P[i3] - swirlC[0]) * (0.6 + r); V[i3 + 1] += 1 + r * 2; V[i3 + 2] += 4 + r * 8; d = 0.5 + r * 0.5; }
+        else d = r * 0.08;
         break;
-      case 'spiral': { const rr = Math.hypot(tx - swirlC[0], ty - swirlC[1]); d = 0.25 + Math.min(1, rr / 4) * 1.2 + r * 0.2; swirl = 2.6; } break;
-      case 'explode': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 2 + r * 7; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += (r - 0.3) * 9; d = 0.55 + Math.random() * 0.9; swirl = 1.2; } break;
-      case 'burst': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 1 + r * 4; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += r * 6; d = 0.3 + Math.random() * 0.9; } break;
+      case 'spiral': { const rr = Math.hypot(tx - swirlC[0], ty - swirlC[1]); d = 0.12 + Math.min(1, rr / 4) * 0.65 + r * 0.1; swirl = 3.2; } break;
+      case 'explode': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 2 + r * 7; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += (r - 0.3) * 9; d = 0.3 + Math.random() * 0.5; swirl = 1.4; } break;
+      case 'burst': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 1 + r * 4; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += r * 6; d = 0.15 + Math.random() * 0.5; } break;
       case 'instant': d = 0; P[i3] = tx; P[i3 + 1] = TG[i3 + 1]; P[i3 + 2] = TG[i3 + 2]; V[i3] = V[i3 + 1] = V[i3 + 2] = 0; C.set(TC.subarray(i * 4, i * 4 + 4), i * 4); MISC[i * 2] = TS[i]; MISC[i * 2 + 1] = TGL[i]; break;
-      default: d = r * 0.7; // morph
+      default: d = r * 0.4; // morph
     }
     GO[i] = now + d;
   }
@@ -399,7 +401,7 @@ function enterPhase(idx, styleOverride) {
   closeAt = ph.closeAt != null && style !== 'instant' ? now + ph.closeAt : Infinity; lastFace = t.face || null;
   if (ph.info != null) infoAt = now + ph.info;
   if (ph.final) {
-    infoAt = Math.min(infoAt, now + 0.2); nextCycle = now + 9; showControls();
+    infoAt = Math.min(infoAt, now + 0.2); nextCycle = now + 7; showControls();
     if (style === 'burst') burstAt = now + 0.35;
   }
   return true;
@@ -428,24 +430,24 @@ function burst() {
 function step(dt) {
   const now = clock, ptrOn = ptr.on, prx = ptr.px, pry = ptr.py;
   const sw = swirl, scx = swirlC[0], scy = swirlC[1];
-  const lerpC = 1 - Math.exp(-dt * 2.6);
+  const lerpC = 1 - Math.exp(-dt * 4.5);
   for (let i = 0; i < N; i++) {
     const i3 = i * 3, i4 = i * 4, age = now - GO[i], s = SEED[i];
     let px = P[i3], py = P[i3 + 1], pz = P[i3 + 2];
     const dx = TG[i3] - px, dy = TG[i3 + 1] - py, dz = TG[i3 + 2] - pz;
     const far = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
-    const settle = age < 0 ? 0 : (age > 1.2 ? 1 : (age / 1.2) * (age / 1.2));
-    const amp = DUST[i] ? 0.35 : (age < 0 ? 2.2 : 0.05 + 2.0 * Math.max(0, 1 - age / 1.4));
+    const settle = age < 0 ? 0 : (age > 0.7 ? 1 : (age / 0.7) * (age / 0.7));
+    const amp = DUST[i] ? 0.35 : (age < 0 ? 2.2 : 0.012 + 2.0 * Math.max(0, 1 - age / 0.8));
     let ax = Math.sin(py * 1.3 + now * 0.7 + s) * amp;
     let ay = Math.sin(pz * 1.1 - now * 0.6 + s * 1.3) * amp;
     let az = Math.sin(px * 1.2 + now * 0.5 + s * 0.7) * amp;
-    if (settle > 0) { const k = 26 * settle; ax += dx * k; ay += dy * k; az += dz * k; }
-    if (sw > 0 && age < 1.6) { const f = sw * (age < 0 ? 1 : 1 - age / 1.6), ox = px - scx, oy = py - scy; ax += -oy * f; ay += ox * f; }
+    if (settle > 0) { const k = 55 * settle; ax += dx * k; ay += dy * k; az += dz * k; }
+    if (sw > 0 && age < 0.9) { const f = sw * (age < 0 ? 1 : 1 - age / 0.9), ox = px - scx, oy = py - scy; ax += -oy * f; ay += ox * f; }
     if (ptrOn) {
       const qx = px - prx, qy = py - pry, d2 = qx * qx + qy * qy;
       if (d2 < 1.6) { const d = Math.sqrt(d2) || 0.01, f = (1 - d / 1.265) * 70; ax += qx / d * f; ay += qy / d * f; az += f * 0.35; }
     }
-    const damp = Math.exp(-dt * (settle > 0 ? 4 + 4 * settle : 1.1));
+    const damp = Math.exp(-dt * (settle > 0 ? 6 + 7 * settle : 1.1));
     let vx = (V[i3] + ax * dt) * damp, vy = (V[i3 + 1] + ay * dt) * damp, vz = (V[i3 + 2] + az * dt) * damp;
     V[i3] = vx; V[i3 + 1] = vy; V[i3 + 2] = vz;
     P[i3] = px + vx * dt; P[i3 + 1] = py + vy * dt; P[i3 + 2] = pz + vz * dt;
@@ -456,7 +458,7 @@ function step(dt) {
       MISC[i * 2] += (TS[i] - MISC[i * 2]) * lerpC;
     }
     if (far > 0.35 && !DUST[i]) { if (Math.random() < 0.12) MISC[i * 2 + 1] = CODE_I[(Math.random() * CODE_I.length) | 0]; }
-    else if (Math.random() < 0.0015) MISC[i * 2 + 1] = RAMP[Math.max(0, Math.min(RAMP.length - 1, RAMP.indexOf(TGL[i]) + ((Math.random() * 3) | 0) - 1))];
+    else if (Math.random() < 0.0006) MISC[i * 2 + 1] = RAMP[Math.max(0, Math.min(RAMP.length - 1, RAMP.indexOf(TGL[i]) + ((Math.random() * 3) | 0) - 1))];
     else if (MISC[i * 2 + 1] !== TGL[i] && Math.random() < 0.2) MISC[i * 2 + 1] = TGL[i];
   }
   // confetti: fall slowly, sway, wrap around → keeps drifting forever
@@ -470,12 +472,38 @@ function step(dt) {
       if (P[i3 + 1] < -VH * 0.75) { P[i3 + 1] = VH * 0.75; P[i3] = (Math.random() - 0.5) * VW * 1.3; P[i3 + 2] = -3 + Math.random() * 5; C[i * 4 + 3] = 0.55; }
     }
   }
-  for (let i = 0; i < T * 4; i++) CB[i] = Math.min(255, C[i] * 255) | 0;
+  if (!ctx2) for (let i = 0; i < T * 4; i++) CB[i] = Math.min(255, C[i] * 255) | 0;
 }
 
 /* ---------- frame ---------- */
 let last = 0, frames = 0, slowAcc = 0;
+let img2 = null, MASKS = null; const MS = [2, 3, 4, 6, 8, 11, 15, 20];
+function init2d() {
+  // tiny alpha stamps of every glyph at a few pixel sizes
+  MASKS = MS.map((sz) => ALL.map((_, gidx) => {
+    const c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(atlasCanvas, (gidx % AN) * CELL, Math.floor(gidx / AN) * CELL, CELL, CELL, 0, 0, sz, sz);
+    const d = x.getImageData(0, 0, sz, sz).data, m = new Uint8Array(sz * sz); for (let k = 0; k < m.length; k++) m[k] = d[k * 4 + 3]; return m;
+  }));
+}
+function draw2d() {
+  const d = img2.data, w = img2.width, h = img2.height, f = h / (2 * Math.tan(FOV / 2)), m = MV;
+  new Uint32Array(d.buffer).fill(0xff000000);
+  for (let i = 0; i < T; i++) {
+    const a = C[i * 4 + 3]; if (a < 0.02) continue;
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    const vz = m[2] * x + m[6] * y + m[10] * z + m[14]; if (vz > -0.2) continue;
+    const inv = f / -vz, sx = w / 2 + (m[0] * x + m[4] * y + m[8] * z + m[12]) * inv, sy = h / 2 - (m[1] * x + m[5] * y + m[9] * z + m[13]) * inv;
+    const sz = MISC[i * 2] * inv; let mi = 0; while (mi < MS.length - 1 && MS[mi + 1] <= sz) mi++;
+    const S = MS[mi], x0 = (sx - S / 2) | 0, y0 = (sy - S / 2) | 0; if (x0 < 0 || y0 < 0 || x0 + S >= w || y0 + S >= h) continue;
+    const blur = Math.min(1, Math.max(0, Math.abs(-vz - cam.z) * 0.045 - 0.05)), k = a * (1 - blur * 0.55) / 255;
+    const r = C[i * 4] * 255 * k, g = C[i * 4 + 1] * 255 * k, b = C[i * 4 + 2] * 255 * k, mask = MASKS[mi][MISC[i * 2 + 1] | 0];
+    for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) { const mv = mask[yy * S + xx]; if (!mv) continue; const o = ((y0 + yy) * w + x0 + xx) * 4; d[o] += r * mv; d[o + 1] += g * mv; d[o + 2] += b * mv; }
+  }
+  ctx2.putImageData(img2, 0, 0);
+}
 function resize() {
+  if (ctx2) { canvas.width = innerWidth; canvas.height = innerHeight; aspect = innerWidth / innerHeight; VW = VH * aspect; img2 = ctx2.createImageData(innerWidth, innerHeight); return; }
   const w = innerWidth, h = innerHeight;
   W = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));
   canvas.width = W; canvas.height = H; aspect = w / h; VW = VH * aspect;
@@ -501,7 +529,7 @@ function frame(ts) {
   const t = ts / 1000; let dt = last ? t - last : 1 / 60; last = t; dt = Math.min(dt, 1 / 30);
   // adapt resolution if the device struggles
   frames++; slowAcc += dt;
-  if (frames === 90) { const avg = slowAcc / 90; if (avg > 0.026 && dpr > 1) { dpr = Math.max(1, dpr * 0.7); resize(); } frames = 0; slowAcc = 0; }
+  if (frames === 90) { const avg = slowAcc / 90; if (!ctx2 && avg > 0.026 && dpr > 1) { dpr = Math.max(1, dpr * 0.7); resize(); } frames = 0; slowAcc = 0; }
 
   clock += dt;
   // advance the show
@@ -515,7 +543,7 @@ function frame(ts) {
   step(dt);
 
   // camera: ease toward goal, plus pointer parallax and a slow breathing orbit
-  const e = 1 - Math.exp(-dt * 0.9);
+  const e = 1 - Math.exp(-dt * 1.5);
   cam.x += (camGoal.x - cam.x) * e; cam.y += (camGoal.y - cam.y) * e; cam.z += (camGoal.z - cam.z) * e;
   cam.tx += (camGoal.tx - cam.tx) * e; cam.ty += (camGoal.ty - cam.ty) * e;
   ptr.x += (ptr.nx - ptr.x) * (1 - Math.exp(-dt * 3)); ptr.y += (ptr.ny - ptr.y) * (1 - Math.exp(-dt * 3));
@@ -523,6 +551,7 @@ function frame(ts) {
   const yaw = (Math.sin(clock * 0.21) * 0.16 * amb) + ptr.x * 0.28;
   const pitch = (Math.sin(clock * 0.17) * 0.05 * amb) - ptr.y * 0.16;
   lookAtYaw(MV, cam.x, cam.y, cam.z, cam.tx, cam.ty, 0, yaw, pitch);
+  if (ctx2) { draw2d(); return; }
   gl.uniformMatrix4fv(uni.uMV, false, MV);
   gl.uniform1f(uni.uFocus, cam.z);
 
@@ -570,7 +599,7 @@ window.__dbg = () => ({ clock, phase, dpr, N });
   try { await Promise.race([Promise.all([document.fonts.load('600 50px Mono'), document.fonts.load('800 100px Unb')]), new Promise((r) => setTimeout(r, 1500))]); } catch (_) {}
   atlasCanvas = buildAtlas();
   scatter();
-  try { initGL(); } catch (err) { console.error(err); root.classList.add('nogl'); showInfo(); showControls(); return; }
+  try { if (ctx2) init2d(); else initGL(); } catch (err) { console.error(err); root.classList.add('nogl'); showInfo(); showControls(); return; }
   resize();
   const files = { t1: 'assets/img/t1.webp', cena3: 'assets/img/cena3.webp', mask3: 'assets/img/mask3.png', t2: 'assets/img/t2.webp', t3: 'assets/img/t3.webp' };
   for (const [k, src] of Object.entries(files)) loadImg(src).then((img) => { IMG[k] = img; }).catch(() => {});
