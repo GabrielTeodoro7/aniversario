@@ -31,6 +31,18 @@ body{font-family:"Mono",ui-monospace,Menlo,Consolas,monospace;-webkit-font-smoot
 .show .countdown{transition:opacity 1s .7s,transform 1s .7s;opacity:1;transform:none}
 @keyframes rise{to{opacity:1;transform:none;filter:none}}
 
+/* Final trio: the real photos, sharp, replacing the particle figures */
+.trio{position:fixed;inset:0;pointer-events:none;z-index:1;transition:transform .6s ease-out}
+.trio .ph{position:absolute;opacity:0;transform:scale(1.05);filter:blur(12px) brightness(1.8);transition:opacity 1.3s ease,filter 1.5s ease,transform 1.8s cubic-bezier(.2,.8,.2,1)}
+.trio img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 22px rgba(255,255,255,.10)) drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+.trio.on .ph{opacity:1;transform:none;filter:none}
+.trio.on #ph-t1{animation:float 7s ease-in-out 1.8s infinite}
+.trio.on #ph-t2{animation:float 8s ease-in-out 2.4s infinite reverse}
+.trio.on #ph-t3{animation:float 9s ease-in-out 2s infinite}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+.nogl .trio{display:none}
+.info,.controls{z-index:5}
+
 /* Controls */
 .controls{position:fixed;inset:0;pointer-events:none;z-index:5}
 .ctl{pointer-events:auto;font:inherit;color:var(--white);background:rgba(10,12,20,.4);border:1px solid rgba(244,241,234,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;transition:opacity .5s,border-color .3s,background .3s}
@@ -64,5 +76,5 @@ body{font-family:"Mono",ui-monospace,Menlo,Consolas,monospace;-webkit-font-smoot
 .nogl .ctl-row .ctl{pointer-events:auto}
 .nogl .skip{display:none}
 
-@media (prefers-reduced-motion:reduce){.show .facts div{animation:none;opacity:1;transform:none;filter:none}.ctl-row,.show .countdown{transition:none}}
+@media (prefers-reduced-motion:reduce){.trio.on .ph{animation:none!important}.show .facts div{animation:none;opacity:1;transform:none;filter:none}.ctl-row,.show .countdown{transition:none}}
 @media (min-width:900px){.info{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}

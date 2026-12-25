@@ -265,7 +265,9 @@ function layout() {
     L.fig = (img) => fitRect(img, 0, 0.35, 7.0, VW * 0.94);
     L.scene = (img) => ({ x: 0, y: 0.6, h: 7.6, w: 7.6 * img.width / img.height });
     L.title = { kicker: { cx: 0, cy: 1.45, w: VW * 0.84 }, name: { cx: 0, cy: 0.0, w: VW * 0.94 } };
-    L.final = { fig: (img) => fitRect(img, 0, 2.75, 4.1, VW * 0.9), kicker: { cx: 0, cy: 0.05, w: VW * 0.8 }, name: { cx: 0, cy: -1.15, w: VW * 0.94 } };
+    const gh = Math.min(3.3, VW * 0.72);
+    L.final = { trio: [{ key: 't1', x: -VW * 0.31, y: 2.95, h: gh }, { key: 't2', x: VW * 0.25, y: 2.95, h: gh * 0.92 }, { key: 't3', x: 0, y: 2.45, h: gh }],
+      kicker: { cx: 0, cy: 0.05, w: VW * 0.8 }, name: { cx: 0, cy: -1.15, w: VW * 0.94 } };
   } else {
     const short = innerHeight < 520;
     L.fig = (img) => fitRect(img, 0, 0.2, 8.0, VW * 0.8);
@@ -273,7 +275,8 @@ function layout() {
     const tw = Math.min(VW * 0.82, 13);
     L.title = { kicker: { cx: 0, cy: short ? 2.2 : 1.6, w: tw * 0.72 }, name: { cx: 0, cy: short ? 0.9 : 0.35, w: tw } };
     const nw = Math.min(VW * 0.44, 9.5);
-    L.final = { fig: (img) => fitRect(img, -VW * 0.23, 0.55, short ? 9 : 7.6, VW * 0.42), kicker: { cx: VW * 0.22, cy: short ? 3.0 : 1.9, w: nw * 0.78 }, name: { cx: VW * 0.22, cy: short ? 1.8 : 0.95, w: nw } };
+    const gh = short ? 6.4 : 5.6, gx = -VW * 0.25, gy = short ? 0.2 : 0.9;
+    L.final = { trio: [{ key: 't1', x: gx - gh * 0.46, y: gy + 0.4, h: gh }, { key: 't2', x: gx + gh * 0.44, y: gy + 0.4, h: gh * 0.92 }, { key: 't3', x: gx, y: gy - 0.35, h: gh }], kicker: { cx: VW * 0.22, cy: short ? 3.0 : 1.9, w: nw * 0.78 }, name: { cx: VW * 0.22, cy: short ? 1.8 : 0.95, w: nw } };
   }
   return L;
 }
@@ -285,9 +288,8 @@ const PH = [
   { at: 7.0, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 } },
   { at: 9.4, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.5, close: 't2' },
   { at: 13.2, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.4 },
-  { at: 17.4, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L, FINAL_CYCLE[finalIdx]), cam: { z: 1.0 }, final: true },
+  { at: 17.4, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
 ];
-const FINAL_CYCLE = ['t2', 't1', 't3'];
 
 function figure(key, rect, share) { return pack(capCells(gridSample(IMG[key], colsFor(IMG[key], N * share, rect), rect), N * share), { face: faceWorld(key, rect), cx: rect.x, cy: rect.y }); }
 function faceWorld(key, rect) { const f = FACE[key]; return [rect.x - rect.w / 2 + f[0] * rect.w, rect.y + rect.h / 2 - f[1] * rect.h]; }
@@ -311,15 +313,16 @@ function title(L) {
   ], N * 0.88);
   return pack(capCells(cells, N * 0.9), { cx: 0, cy: L.title.name.cy });
 }
-function finale(L, key) {
-  const fr = L.final.fig(IMG[key]);
-  const fig = capCells(gridSample(IMG[key], colsFor(IMG[key], N * 0.5, fr), fr), N * 0.5);
+function trioRects(L) { return L.final.trio.map((p) => ({ key: p.key, ...fitRect(IMG[p.key], p.x, p.y, p.h) })); }
+function finale(L) {
+  const rs = trioRects(L), area = rs.reduce((a, r) => a + r.w * r.h, 0);
+  const fig = [].concat(...rs.map((r) => { const b = N * 0.52 * r.w * r.h / area; return capCells(gridSample(IMG[r.key], colsFor(IMG[r.key], b, r), r), b); }));
   const txt = capCells(textCells([
     ...kicker(L.final.kicker),
     { text: 'TEODORO', ...L.final.name, weight: 1.6, color: nameColor },
   ], N * 0.34), N * 0.36);
   // text first and in fixed order, so the name holds still while the photo morphs between cycles
-  return pack(txt.concat(shuffle(fig)), { cx: L.final.name.cx, cy: L.final.name.cy, face: faceWorld(key, fr), keepOrder: true });
+  return pack(txt.concat(shuffle(fig)), { cx: L.final.name.cx, cy: L.final.name.cy, keepOrder: true, figFrom: txt.length, figTo: txt.length + fig.length, rects: rs });
 }
 function capCells(cells, max) {
   if (cells.length <= max) return cells;
@@ -355,7 +358,7 @@ function pack(cells, meta) {
 }
 
 /* ---------- show state ---------- */
-let lag = 0, clock = 0, phase = -1, built = {}, finalIdx = 0, nextCycle = 0, infoAt = Infinity, burstAt = -1, closeAt = Infinity, closeKey = null, running = true, curT = null, lastFace = null;
+let lag = 0, clock = 0, phase = -1, built = {}, revealAt = Infinity, infoAt = Infinity, burstAt = -1, closeAt = Infinity, closeKey = null, running = true, curT = null, lastFace = null;
 
 function scatter() {
   for (let i = 0; i < T; i++) {
@@ -408,17 +411,25 @@ function enterPhase(idx, styleOverride) {
   closeAt = ph.closeAt != null && style !== 'instant' ? now + ph.closeAt : Infinity; lastFace = t.face || null;
   if (ph.info != null) infoAt = now + ph.info;
   if (ph.final) {
-    infoAt = Math.min(infoAt, now + 0.2); nextCycle = now + 7; showControls();
+    infoAt = Math.min(infoAt, now + 0.2); placeTrio(t.rects); revealAt = now + (style === 'burst' ? 1.5 : style === 'instant' ? 0 : 0.6); showControls();
     if (style === 'burst') burstAt = now + 0.35;
   }
   return true;
 }
 function interleave(t) { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i * 3] = t.x[i]; a[i * 3 + 1] = t.y[i]; a[i * 3 + 2] = t.z[i]; } return a; }
 
-function cycleFinal() {
-  if (reduceMotion) { nextCycle = Infinity; return; }
-  finalIdx = (finalIdx + 1) % FINAL_CYCLE.length;
-  delete built[PH.length - 1]; enterPhase(PH.length - 1, 'morph');
+function placeTrio(rects) {
+  const k = innerHeight / VH;
+  rects.forEach((r) => {
+    const el = $('ph-' + r.key).style;
+    el.left = (innerWidth / 2 + (r.x - r.w / 2) * k) + 'px'; el.top = (innerHeight / 2 - (r.y + r.h / 2) * k) + 'px';
+    el.width = (r.w * k) + 'px'; el.zIndex = r.key === 't3' ? 3 : 1;
+  });
+}
+function revealTrio() {
+  $('trio').classList.add('on');
+  // particle figures dissolve away under the sharp photos; the name stays in particles
+  for (let i = curT.figFrom; i < curT.figTo; i++) TC[i * 4 + 3] = 0;
 }
 
 function burst() {
@@ -544,7 +555,7 @@ function frame(ts) {
   if (nextIdx < PH.length && clock - lag >= PH[nextIdx].at && !enterPhase(nextIdx)) lag += dt; // asset still loading: hold the timeline
   if (clock >= infoAt) { showInfo(); infoAt = Infinity; }
   if (burstAt >= 0 && clock >= burstAt && burstAt < 1e8) { burst(); burstAt = 1e9; }
-  if (phase === PH.length - 1 && clock >= nextCycle) cycleFinal();
+  if (clock >= revealAt) { revealAt = Infinity; revealTrio(); }
   if (clock >= closeAt && lastFace) { camGoal.tx = lastFace[0]; camGoal.ty = lastFace[1] - 0.15; camGoal.x = lastFace[0]; camGoal.y = lastFace[1]; camGoal.z = D * 0.46; closeAt = Infinity; }
 
   step(dt);
@@ -554,10 +565,11 @@ function frame(ts) {
   cam.x += (camGoal.x - cam.x) * e; cam.y += (camGoal.y - cam.y) * e; cam.z += (camGoal.z - cam.z) * e;
   cam.tx += (camGoal.tx - cam.tx) * e; cam.ty += (camGoal.ty - cam.ty) * e;
   ptr.x += (ptr.nx - ptr.x) * (1 - Math.exp(-dt * 3)); ptr.y += (ptr.ny - ptr.y) * (1 - Math.exp(-dt * 3));
-  const amb = reduceMotion ? 0 : 1;
+  const amb = reduceMotion ? 0 : phase === PH.length - 1 ? 0.2 : 1;
   const yaw = (Math.sin(clock * 0.21) * 0.16 * amb) + ptr.x * 0.28;
   const pitch = (Math.sin(clock * 0.17) * 0.05 * amb) - ptr.y * 0.16;
   lookAtYaw(MV, cam.x, cam.y, cam.z, cam.tx, cam.ty, 0, yaw, pitch);
+  if (phase === PH.length - 1) $('trio').style.transform = `translate(${(-ptr.x * 10).toFixed(1)}px,${(ptr.y * 8).toFixed(1)}px)`;
   if (ctx2) { draw2d(); return; }
   gl.uniformMatrix4fv(uni.uMV, false, MV);
   gl.uniform1f(uni.uFocus, cam.z);
@@ -590,7 +602,7 @@ function skipToEnd() {
 }
 $('btn-skip').addEventListener('click', (e) => { e.stopPropagation(); skipToEnd(); });
 $('btn-replay').addEventListener('click', (e) => {
-  e.stopPropagation(); lag = 0; phase = -1; GO.fill(1e9); clock = 0; burstAt = -1; infoAt = Infinity; closeAt = Infinity; finalIdx = 0;
+  e.stopPropagation(); lag = 0; phase = -1; GO.fill(1e9); clock = 0; burstAt = -1; infoAt = Infinity; closeAt = Infinity; revealAt = Infinity; $('trio').classList.remove('on');
   $('info').classList.remove('show'); root.classList.remove('show'); $('ctl-row').classList.remove('on'); $('btn-skip').classList.remove('gone');
   cam.z = D * 2.2; cam.x = cam.y = cam.tx = cam.ty = 0; built = {}; scatter();
 });
