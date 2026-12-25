@@ -110,6 +110,7 @@ varying vec4 vCol; varying vec2 vCell; varying float vBlur;
 void main(){
   vec2 pc = gl_PointCoord;
   float g = texture2D(uAtlas, (vCell + pc) / 8.0).a;
+  vec2 q = abs(pc - 0.5); g = max(g, 0.34 * (1.0 - smoothstep(0.40, 0.5, max(q.x, q.y))));
   float disc = (1.0 - smoothstep(0.12, 0.5, length(pc - 0.5))) * 0.5;
   float a = mix(g, disc, vBlur) * vCol.a;
   if (a < 0.004) discard;
@@ -263,8 +264,8 @@ function layout() {
   if (portrait()) {
     L.fig = (img) => fitRect(img, 0, 0.35, 7.0, VW * 0.94);
     L.scene = (img) => ({ x: 0, y: 0.6, h: 7.6, w: 7.6 * img.width / img.height });
-    L.title = { kicker: { cx: 0, cy: 1.15, w: VW * 0.84 }, name: { cx: 0, cy: 0.05, w: VW * 0.94 } };
-    L.final = { fig: (img) => fitRect(img, 0, 2.45, 4.5, VW * 0.9), kicker: { cx: 0, cy: -0.2, w: VW * 0.8 }, name: { cx: 0, cy: -1.05, w: VW * 0.94 } };
+    L.title = { kicker: { cx: 0, cy: 1.45, w: VW * 0.84 }, name: { cx: 0, cy: 0.0, w: VW * 0.94 } };
+    L.final = { fig: (img) => fitRect(img, 0, 2.75, 4.1, VW * 0.9), kicker: { cx: 0, cy: 0.05, w: VW * 0.8 }, name: { cx: 0, cy: -1.15, w: VW * 0.94 } };
   } else {
     const short = innerHeight < 520;
     L.fig = (img) => fitRect(img, 0, 0.2, 8.0, VW * 0.8);
@@ -297,9 +298,15 @@ function scene(L, peel) {
   if (peel) cells = cells.map((c) => (c.fig ? { ...c, z: c.z + 0.35, a: Math.min(1, c.a + 0.1) } : null));
   return pack(cells, { cx: rect.x, cy: rect.y, keepOrder: true });
 }
+function kicker(k) {
+  if (!portrait()) return [{ text: 'FESTA DE ANIVERSÁRIO', ...k, weight: 0.5, color: kickerColor }];
+  const lh = k.w * 0.16; // two short lines read far better than one thin line on a phone
+  return [{ text: 'FESTA DE', cx: k.cx, cy: k.cy + lh * 0.62, w: k.w * 0.55, weight: 0.45, color: kickerColor },
+    { text: 'ANIVERSÁRIO', cx: k.cx, cy: k.cy - lh * 0.62, w: k.w * 0.8, weight: 0.55, color: kickerColor }];
+}
 function title(L) {
   const cells = textCells([
-    { text: 'FESTA DE ANIVERSÁRIO', ...L.title.kicker, weight: 0.5, color: kickerColor },
+    ...kicker(L.title.kicker),
     { text: 'TEODORO', ...L.title.name, weight: 1.6, color: nameColor },
   ], N * 0.88);
   return pack(capCells(cells, N * 0.9), { cx: 0, cy: L.title.name.cy });
@@ -308,7 +315,7 @@ function finale(L, key) {
   const fr = L.final.fig(IMG[key]);
   const fig = capCells(gridSample(IMG[key], colsFor(IMG[key], N * 0.5, fr), fr), N * 0.5);
   const txt = capCells(textCells([
-    { text: 'FESTA DE ANIVERSÁRIO', ...L.final.kicker, weight: 0.5, color: kickerColor },
+    ...kicker(L.final.kicker),
     { text: 'TEODORO', ...L.final.name, weight: 1.6, color: nameColor },
   ], N * 0.34), N * 0.36);
   // text first and in fixed order, so the name holds still while the photo morphs between cycles
@@ -483,7 +490,7 @@ function init2d() {
   MASKS = MS.map((sz) => ALL.map((_, gidx) => {
     const c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(atlasCanvas, (gidx % AN) * CELL, Math.floor(gidx / AN) * CELL, CELL, CELL, 0, 0, sz, sz);
-    const d = x.getImageData(0, 0, sz, sz).data, m = new Uint8Array(sz * sz); for (let k = 0; k < m.length; k++) m[k] = d[k * 4 + 3]; return m;
+    const d = x.getImageData(0, 0, sz, sz).data, m = new Uint8Array(sz * sz); for (let k = 0; k < m.length; k++) m[k] = Math.max(d[k * 4 + 3], 86); return m;
   }));
 }
 function draw2d() {
