@@ -6,7 +6,7 @@
 'use strict';
 
 const EVENT_UTC = Date.UTC(2027, 0, 2, 16, 0, 0); // 02/01/2027 13:00 America/Sao_Paulo (UTC-3)
-const SHARE_TEXT = 'FESTA DE ANIVERSÁRIO · TEODORO\n02/01/2027 · 13:00 · LOTE\nTRAGA SUA COOLER';
+const SHARE_TEXT = 'FESTA DE ANIVERSÁRIO · TEODORO\n02/01/2027 · 13:00 · LOTE\nTRAGA SEU COOLER';
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,7 +28,7 @@ tick(); setInterval(tick, 1000);
 const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
 $('cal-google').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
   + '&text=' + encodeURIComponent('FESTA DE ANIVERSÁRIO · TEODORO')
-  + '&dates=20270102T160000Z/20270102T160000Z&location=LOTE&details=' + encodeURIComponent('TRAGA SUA COOLER\n' + location.href.split('#')[0]);
+  + '&dates=20270102T160000Z/20270102T160000Z&location=LOTE&details=' + encodeURIComponent('TRAGA SEU COOLER\n' + location.href.split('#')[0]);
 $('btn-cal').addEventListener('click', (e) => {
   e.stopPropagation();
   const m = $('cal-menu'); m.hidden = !m.hidden; $('btn-cal').setAttribute('aria-expanded', String(!m.hidden));
@@ -282,15 +282,32 @@ function layout() {
 
 // Phase list. `at` = seconds on the show clock; built lazily (needs images + layout).
 const PH = [
-  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 2.0, close: 't1', revealIn: 1.6 },
-  { at: 4.0, style: 'wave', need: ['t3'], build: (L) => figure('t3', L.fig(IMG.t3), 0.9), cam: { z: 1.0 }, revealIn: 1.5 },
-  { at: 6.9, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.9, close: 't2', revealIn: 1.5 },
-  { at: 10.3, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.2 },
-  { at: 13.7, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
+  // opening: a spiral galaxy of code collapses into one point, which bursts into the first photo
+  { at: 0.0, style: 'converge', need: [], build: () => galaxy(), cam: { z: 1.15 } },
+  { at: 1.7, style: 'collapse', need: [], build: () => singularity(), cam: { z: 0.9 } },
+  { at: 2.25, style: 'explode', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 1.4, close: 't1', revealIn: 1.1 },
+  { at: 4.7, style: 'wave', need: ['t3'], build: (L) => figure('t3', L.fig(IMG.t3), 0.9), cam: { z: 1.0 }, revealIn: 1.0 },
+  { at: 6.9, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.2, close: 't2', revealIn: 1.0 },
+  { at: 9.3, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.0 },
+  { at: 12.0, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
 ];
 
 function figure(key, rect, share) { return pack(capCells(gridSample(IMG[key], colsFor(IMG[key], N * share, rect), rect), N * share), { face: faceWorld(key, rect), cx: rect.x, cy: rect.y, rects: [{ key, ...rect }] }); }
 function faceWorld(key, rect) { const f = FACE[key]; return [rect.x - rect.w / 2 + f[0] * rect.w, rect.y + rect.h / 2 - f[1] * rect.h]; }
+function galaxy() {
+  const cells = [], n = N * 0.82, arms = 3, R = Math.min(VW, VH) * 0.46;
+  for (let i = 0; i < n; i++) {
+    const arm = i % arms, rr = Math.pow(Math.random(), 0.7) * R, a = arm * Math.PI * 2 / arms + rr * 1.5 + (Math.random() - 0.5) * 0.5 / (0.4 + rr);
+    const c = arm === 0 ? RED : arm === 1 ? BLUE : WHITE, core = Math.max(0, 1 - rr / (R * 0.25));
+    cells.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr * 0.62, z: (Math.random() - 0.5) * 0.6, r: mix(c[0], 1, core), g: mix(c[1], 1, core), b: mix(c[2], 1, core), a: 0.55 + 0.45 * core, lum: 0.4 + 0.6 * core, s: 0.07 + core * 0.05, letter: CODE_I[i % CODE_I.length] });
+  }
+  return pack(cells, { cx: 0, cy: 0 });
+}
+function singularity() {
+  const cells = [];
+  for (let i = 0; i < N * 0.82; i++) { const a = Math.random() * 6.283, r = Math.pow(Math.random(), 3) * 0.35; cells.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, z: 0, r: 1, g: 0.97, b: 0.92, a: 0.9, lum: 1, s: 0.05 }); }
+  return pack(cells, { cx: 0, cy: 0 });
+}
 function kicker(k) {
   if (!portrait()) return [{ text: 'FESTA DE ANIVERSÁRIO', ...k, weight: 0.5, color: kickerColor }];
   const lh = k.w * 0.1; // two short lines read far better than one thin line on a phone
@@ -386,10 +403,11 @@ function enterPhase(idx, styleOverride) {
     const i3 = i * 3, tx = TG[i3], ty = TG[i3 + 1], r = Math.random();
     let d = 0;
     switch (style) {
-      case 'converge': d = 0.05 + r * 0.7 + (DUST[i] ? 0 : 0.1); break;
-      case 'wave': d = 0.05 + ((tx - t.minX) / span) * 0.8 + r * 0.12; { V[i3 + 2] += 2 + r * 3; } break;
-      case 'spiral': { const rr = Math.hypot(tx - swirlC[0], ty - swirlC[1]); d = 0.12 + Math.min(1, rr / 4) * 0.65 + r * 0.1; swirl = 3.2; } break;
-      case 'explode': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 2 + r * 7; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += (r - 0.3) * 9; d = 0.3 + Math.random() * 0.5; swirl = 1.4; } break;
+      case 'converge': d = 0.02 + r * 0.45; break;
+      case 'wave': d = 0.03 + ((tx - t.minX) / span) * 0.5 + r * 0.08; { V[i3 + 2] += 2 + r * 3; } break;
+      case 'collapse': d = Math.random() * 0.15; swirl = 4.5; break;
+      case 'spiral': { const rr = Math.hypot(tx - swirlC[0], ty - swirlC[1]); d = 0.06 + Math.min(1, rr / 4) * 0.4 + r * 0.06; swirl = 3.6; } break;
+      case 'explode': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 2 + r * 7; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += (r - 0.3) * 9; d = 0.15 + Math.random() * 0.35; swirl = 1.4; } break;
       case 'burst': { const dx = P[i3] - swirlC[0], dy = P[i3 + 1] - swirlC[1], l = Math.hypot(dx, dy) || 1, k = 1 + r * 4; V[i3] += dx / l * k; V[i3 + 1] += dy / l * k; V[i3 + 2] += r * 6; d = 0.15 + Math.random() * 0.5; } break;
       case 'instant': d = 0; P[i3] = tx; P[i3 + 1] = TG[i3 + 1]; P[i3 + 2] = TG[i3 + 2]; V[i3] = V[i3 + 1] = V[i3 + 2] = 0; C.set(TC.subarray(i * 4, i * 4 + 4), i * 4); MISC[i * 2] = TS[i]; MISC[i * 2 + 1] = TGL[i]; break;
       default: d = r * 0.4; // morph
@@ -449,24 +467,24 @@ function burst() {
 function step(dt) {
   const now = clock, ptrOn = ptr.on, prx = ptr.px, pry = ptr.py;
   const sw = swirl, scx = swirlC[0], scy = swirlC[1];
-  const lerpC = 1 - Math.exp(-dt * 4.5);
+  const lerpC = 1 - Math.exp(-dt * 6);
   for (let i = 0; i < N; i++) {
     const i3 = i * 3, i4 = i * 4, age = now - GO[i], s = SEED[i];
     let px = P[i3], py = P[i3 + 1], pz = P[i3 + 2];
     const dx = TG[i3] - px, dy = TG[i3 + 1] - py, dz = TG[i3 + 2] - pz;
     const far = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
-    const settle = age < 0 ? 0 : (age > 0.7 ? 1 : (age / 0.7) * (age / 0.7));
-    const amp = DUST[i] ? 0.35 : (age < 0 ? 2.2 : 0.012 + 2.0 * Math.max(0, 1 - age / 0.8));
+    const settle = age < 0 ? 0 : (age > 0.5 ? 1 : (age / 0.5) * (age / 0.5));
+    const amp = DUST[i] ? 0.35 : (age < 0 ? 2.2 : 0.012 + 2.0 * Math.max(0, 1 - age / 0.55));
     let ax = Math.sin(py * 1.3 + now * 0.7 + s) * amp;
     let ay = Math.sin(pz * 1.1 - now * 0.6 + s * 1.3) * amp;
     let az = Math.sin(px * 1.2 + now * 0.5 + s * 0.7) * amp;
-    if (settle > 0) { const k = 55 * settle; ax += dx * k; ay += dy * k; az += dz * k; }
+    if (settle > 0) { const k = 85 * settle; ax += dx * k; ay += dy * k; az += dz * k; }
     if (sw > 0 && age < 0.9) { const f = sw * (age < 0 ? 1 : 1 - age / 0.9), ox = px - scx, oy = py - scy; ax += -oy * f; ay += ox * f; }
     if (ptrOn) {
       const qx = px - prx, qy = py - pry, d2 = qx * qx + qy * qy;
       if (d2 < 1.6) { const d = Math.sqrt(d2) || 0.01, f = (1 - d / 1.265) * 70; ax += qx / d * f; ay += qy / d * f; az += f * 0.35; }
     }
-    const damp = Math.exp(-dt * (settle > 0 ? 6 + 7 * settle : 1.1));
+    const damp = Math.exp(-dt * (settle > 0 ? 8 + 9 * settle : 1.1));
     let vx = (V[i3] + ax * dt) * damp, vy = (V[i3 + 1] + ay * dt) * damp, vz = (V[i3 + 2] + az * dt) * damp;
     V[i3] = vx; V[i3 + 1] = vy; V[i3 + 2] = vz;
     P[i3] = px + vx * dt; P[i3 + 1] = py + vy * dt; P[i3 + 2] = pz + vz * dt;
@@ -565,7 +583,7 @@ function frame(ts) {
   step(dt);
 
   // camera: ease toward goal, plus pointer parallax and a slow breathing orbit
-  const e = 1 - Math.exp(-dt * 1.5);
+  const e = 1 - Math.exp(-dt * 2.2);
   cam.x += (camGoal.x - cam.x) * e; cam.y += (camGoal.y - cam.y) * e; cam.z += (camGoal.z - cam.z) * e;
   cam.tx += (camGoal.tx - cam.tx) * e; cam.ty += (camGoal.ty - cam.ty) * e;
   ptr.x += (ptr.nx - ptr.x) * (1 - Math.exp(-dt * 3)); ptr.y += (ptr.ny - ptr.y) * (1 - Math.exp(-dt * 3));
