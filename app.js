@@ -51,7 +51,7 @@ let gl = canvas.getContext('webgl', glOpts) || canvas.getContext('experimental-w
 if (!gl) { root.classList.add('nogl'); showInfo(); showControls(); return; }
 
 const coarse = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
-const weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 4;
+const weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) < 4;
 const N = coarse ? (weak ? 13000 : 21000) : 38000;   // photo/text particles (spare ones become dust)
 const NC = coarse ? 420 : 800;                        // confetti
 const T = N + NC;
@@ -309,19 +309,20 @@ function finale(L, key) {
     { text: 'FESTA DE ANIVERSÁRIO', ...L.final.kicker, weight: 0.5, color: kickerColor },
     { text: 'TEODORO', ...L.final.name, weight: 1.6, color: nameColor },
   ], N * 0.34), N * 0.36);
-  return pack(fig.concat(txt), { cx: L.final.name.cx, cy: L.final.name.cy, face: faceWorld(key, fr), split: fig.length });
+  // text first and in fixed order, so the name holds still while the photo morphs between cycles
+  return pack(txt.concat(shuffle(fig)), { cx: L.final.name.cx, cy: L.final.name.cy, face: faceWorld(key, fr), keepOrder: true });
 }
 function capCells(cells, max) {
   if (cells.length <= max) return cells;
-  // drop evenly-random cells to fit the budget
-  const keep = max / cells.length; return cells.filter(() => Math.random() < keep).slice(0, max);
+  // deterministic thinning: same input → same subset (keeps the name stable between cycles)
+  const out = [], step = cells.length / max; for (let f = 0; f < cells.length && out.length < max; f += step) out.push(cells[f | 0]); return out;
 }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const hash = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
 /* turn cells into full-length target arrays; spare particles become drifting dust */
 function pack(cells, meta) {
   const t = { x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), c: new Float32Array(N * 4), s: new Float32Array(N), g: new Uint8Array(N), dust: new Uint8Array(N), ...meta };
-  let order;
-  if (meta.keepOrder) order = cells.map((_, i) => i);
-  else { order = cells.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; } }
+  const order = meta.keepOrder ? cells.map((_, i) => i) : shuffle(cells.map((_, i) => i));
   let minX = 1e9, maxX = -1e9;
   for (let i = 0; i < N; i++) {
     const cell = i < cells.length ? cells[order[i]] : null;
@@ -334,11 +335,11 @@ function pack(cells, meta) {
       minX = Math.min(minX, cell.x); maxX = Math.max(maxX, cell.x);
     } else {
       // dust: a deep, sparse field of dim characters (the "snow" of the reference)
-      const zz = -14 + Math.random() * 16;
-      const spread = 1 + (D - zz) / D;
-      t.x[i] = (Math.random() - 0.5) * VW * 1.25 * spread; t.y[i] = (Math.random() - 0.5) * VH * 1.2 * spread; t.z[i] = zz;
-      const w = 0.55 + Math.random() * 0.4; t.c[i * 4] = w; t.c[i * 4 + 1] = w; t.c[i * 4 + 2] = w + 0.08; t.c[i * 4 + 3] = 0.08 + Math.random() * 0.22;
-      t.s[i] = 0.05 + Math.random() * 0.07; t.g[i] = RAMP[(Math.random() * 10) | 0]; t.dust[i] = 1;
+      // fixed per particle, so dust stays put when a phase changes
+      const zz = -14 + hash(i + 0.1) * 16, spread = 1 + (D - zz) / D;
+      t.x[i] = (hash(i + 0.2) - 0.5) * VW * 1.25 * spread; t.y[i] = (hash(i + 0.3) - 0.5) * VH * 1.2 * spread; t.z[i] = zz;
+      const w = 0.55 + hash(i + 0.4) * 0.4; t.c[i * 4] = w; t.c[i * 4 + 1] = w; t.c[i * 4 + 2] = w + 0.08; t.c[i * 4 + 3] = 0.08 + hash(i + 0.5) * 0.22;
+      t.s[i] = 0.05 + hash(i + 0.6) * 0.07; t.g[i] = RAMP[(hash(i + 0.7) * 10) | 0]; t.dust[i] = 1;
     }
   }
   t.minX = minX; t.maxX = maxX; return t;
