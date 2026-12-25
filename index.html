@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>FESTA DE ANIVERSÁRIO · TEODORO</title>
+<meta name="description" content="02/01/2027 · 13:00 · LOTE">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FESTA DE ANIVERSÁRIO · TEODORO">
+<meta property="og:description" content="02/01/2027 · 13:00 · LOTE">
+<meta property="og:url" content="https://gabrielteodoro7.github.io/aniversario/">
+<meta property="og:image" content="https://gabrielteodoro7.github.io/aniversario/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='20' font-weight='700' fill='%23ff2e4d' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/t1.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<main id="info" class="info">
+  <h1 class="title">
+    <span class="kicker">FESTA DE ANIVERSÁRIO</span>
+    <span class="name">TEODORO</span>
+  </h1>
+  <dl class="facts">
+    <div><dt>DATA</dt><dd>02/01/2027</dd></div>
+    <div><dt>HORÁRIO</dt><dd>13:00</dd></div>
+    <div><dt>LOCALIZAÇÃO</dt><dd>LOTE</dd></div>
+  </dl>
+  <div class="countdown" id="countdown" aria-label="Contagem regressiva">
+    <div><b id="cd-d">--</b><i>DIAS</i></div>
+    <div><b id="cd-h">--</b><i>HORAS</i></div>
+    <div><b id="cd-m">--</b><i>MIN</i></div>
+    <div><b id="cd-s">--</b><i>SEG</i></div>
+  </div>
+  <div class="fallback-photos" aria-hidden="true">
+    <img src="assets/img/t1.webp" alt="" loading="lazy">
+    <img src="assets/img/t3.webp" alt="" loading="lazy">
+    <img src="assets/img/t2.webp" alt="" loading="lazy">
+  </div>
+</main>
+
+<nav class="controls" aria-label="Controles">
+  <button id="btn-skip" class="ctl skip" type="button">PULAR ›</button>
+  <div class="ctl-row" id="ctl-row">
+    <button id="btn-replay" class="ctl" type="button" aria-label="Repetir">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
+    </button>
+    <button id="btn-cal" class="ctl" type="button" aria-label="Adicionar ao calendário" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"/><path d="M4 10h16M8.5 3v5M15.5 3v5"/></svg>
+    </button>
+    <button id="btn-share" class="ctl" type="button" aria-label="Compartilhar convite">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="5.5" r="2.4"/><circle cx="18" cy="18.5" r="2.4"/><path d="M8.2 10.9l7.6-4.2M8.2 13.1l7.6 4.2"/></svg>
+    </button>
+  </div>
+  <div class="cal-menu" id="cal-menu" hidden>
+    <a id="cal-google" target="_blank" rel="noopener">Google Agenda</a>
+    <a href="festa-teodoro.ics" download="festa-teodoro.ics">Apple / Outlook (.ics)</a>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</nav>
+
+<script src="app.js" defer></script>
+</body>
+</html>
