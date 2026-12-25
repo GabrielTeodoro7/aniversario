@@ -276,7 +276,7 @@ function layout() {
     const tw = Math.min(VW * 0.82, 13);
     L.title = { kicker: { cx: 0, cy: short ? 2.2 : 1.6, w: tw * 0.72 }, name: { cx: 0, cy: short ? 0.9 : 0.35, w: tw } };
     const nw = Math.min(VW * 0.44, 9.5);
-    const gh = short ? 6.4 : 5.6, gx = -VW * 0.25, gy = short ? 0.2 : 0.9;
+    const gh = short ? 6.4 : 4.9, gx = -VW * 0.24, gy = short ? 0.2 : 1.55;
     L.final = { trio: [{ key: 't1', x: gx - gh * 0.36, y: gy + 0.4, h: gh }, { key: 't2', x: gx + gh * 0.36, y: gy + 0.5, h: gh * 0.95 }, { key: 't3', x: gx, y: gy - 0.35, h: gh }], kicker: { cx: VW * 0.22, cy: short ? 3.0 : 1.9, w: nw * 0.78 }, name: { cx: VW * 0.22, cy: short ? 1.8 : 0.95, w: nw } };
   }
   return L;
