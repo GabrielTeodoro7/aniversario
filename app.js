@@ -299,7 +299,8 @@ function galaxy() {
   for (let i = 0; i < n; i++) {
     const arm = i % arms, rr = Math.pow(Math.random(), 0.7) * R, a = arm * Math.PI * 2 / arms + rr * 1.5 + (Math.random() - 0.5) * 0.5 / (0.4 + rr);
     const c = arm === 0 ? RED : arm === 1 ? BLUE : WHITE, core = Math.max(0, 1 - rr / (R * 0.25));
-    cells.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr * 0.62, z: (Math.random() - 0.5) * 0.6, r: mix(c[0], 1, core), g: mix(c[1], 1, core), b: mix(c[2], 1, core), a: 0.55 + 0.45 * core, lum: 0.4 + 0.6 * core, s: 0.07 + core * 0.05, letter: CODE_I[i % CODE_I.length] });
+    const sp = (0.12 + rr * 0.22) * (Math.random() + Math.random() - 1); // fuller arms
+    cells.push({ x: Math.cos(a) * rr + Math.cos(a + 1.57) * sp, y: (Math.sin(a) * rr + Math.sin(a + 1.57) * sp) * 0.62, z: (Math.random() - 0.5) * 0.6, r: mix(c[0], 1, core), g: mix(c[1], 1, core), b: mix(c[2], 1, core), a: 0.55 + 0.45 * core, lum: 0.4 + 0.6 * core, s: 0.07 + core * 0.05, letter: CODE_I[i % CODE_I.length] });
   }
   return pack(cells, { cx: 0, cy: 0 });
 }
