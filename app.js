@@ -284,12 +284,12 @@ function layout() {
 
 // Phase list. `at` = seconds on the show clock; built lazily (needs images + layout).
 const PH = [
-  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 2.2, close: 't1', photo: 't1', revealIn: 1.3 },
-  { at: 4.6, style: 'wave', need: ['cena3', 'mask3'], build: (L) => scene(L), cam: { z: 1.0 }, photo: 'cena', revealIn: 1.1 },
-  { at: 7.0, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 }, photo: 't3', revealIn: 0.9 },
-  { at: 9.4, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.5, close: 't2', photo: 't2', revealIn: 1.0 },
-  { at: 13.2, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.4 },
-  { at: 17.4, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
+  { at: 0.0, style: 'converge', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 3.0, close: 't1', photo: 't1', revealIn: 2.5 },
+  { at: 5.8, style: 'wave', need: ['cena3', 'mask3'], build: (L) => scene(L), cam: { z: 1.0 }, photo: 'cena', revealIn: 1.9 },
+  { at: 8.8, style: 'peel', need: ['cena3', 'mask3'], build: (L) => scene(L, true), cam: { z: 0.88 }, photo: 't3', revealIn: 1.0 },
+  { at: 10.9, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 2.3, close: 't2', photo: 't2', revealIn: 1.8 },
+  { at: 14.7, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.4 },
+  { at: 18.8, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
 ];
 
 function figure(key, rect, share) { return pack(capCells(gridSample(IMG[key], colsFor(IMG[key], N * share, rect), rect), N * share), { face: faceWorld(key, rect), cx: rect.x, cy: rect.y, rects: [{ key, ...rect }] }); }
