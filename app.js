@@ -282,14 +282,15 @@ function layout() {
 
 // Phase list. `at` = seconds on the show clock; built lazily (needs images + layout).
 const PH = [
-  // opening: a spiral galaxy of code collapses into one point, which bursts into the first photo
+  // opening: code galaxy → all three photos together → collapse into one point → burst into the first photo
   { at: 0.0, style: 'converge', need: [], build: () => galaxy(), cam: { z: 1.15 } },
-  { at: 1.7, style: 'collapse', need: [], build: () => singularity(), cam: { z: 0.9 } },
-  { at: 2.25, style: 'explode', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 1.4, close: 't1', revealIn: 1.1 },
-  { at: 4.7, style: 'wave', need: ['t3'], build: (L) => figure('t3', L.fig(IMG.t3), 0.9), cam: { z: 1.0 }, revealIn: 1.0 },
-  { at: 6.9, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.2, close: 't2', revealIn: 1.0 },
-  { at: 9.3, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.0 },
-  { at: 12.0, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
+  { at: 1.3, style: 'spiral', need: ['t1', 't2', 't3'], build: (L) => introTrio(L), cam: { z: 1.0 }, revealIn: 1.0 },
+  { at: 4.0, style: 'collapse', need: [], build: () => singularity(), cam: { z: 0.9 } },
+  { at: 4.55, style: 'explode', need: ['t1'], build: (L) => figure('t1', L.fig(IMG.t1), 0.9), cam: { z: 1.0 }, closeAt: 1.4, close: 't1', revealIn: 1.1 },
+  { at: 7.0, style: 'wave', need: ['t3'], build: (L) => figure('t3', L.fig(IMG.t3), 0.9), cam: { z: 1.0 }, revealIn: 1.0 },
+  { at: 9.2, style: 'spiral', need: ['t2'], build: (L) => figure('t2', L.fig(IMG.t2), 0.9), cam: { z: 1.0 }, closeAt: 1.2, close: 't2', revealIn: 1.0 },
+  { at: 11.6, style: 'explode', need: [], build: (L) => title(L), cam: { z: 1.0 }, info: 1.0 },
+  { at: 14.3, style: 'burst', need: ['t1', 't2', 't3'], build: (L) => finale(L), cam: { z: 1.0 }, final: true },
 ];
 
 function figure(key, rect, share) { return pack(capCells(gridSample(IMG[key], colsFor(IMG[key], N * share, rect), rect), N * share), { face: faceWorld(key, rect), cx: rect.x, cy: rect.y, rects: [{ key, ...rect }] }); }
@@ -303,6 +304,14 @@ function galaxy() {
     cells.push({ x: Math.cos(a) * rr + Math.cos(a + 1.57) * sp, y: (Math.sin(a) * rr + Math.sin(a + 1.57) * sp) * 0.62, z: (Math.random() - 0.5) * 0.6, r: mix(c[0], 1, core), g: mix(c[1], 1, core), b: mix(c[2], 1, core), a: 0.55 + 0.45 * core, lum: 0.4 + 0.6 * core, s: 0.07 + core * 0.05, letter: CODE_I[i % CODE_I.length] });
   }
   return pack(cells, { cx: 0, cy: 0 });
+}
+function introTrio(L) {
+  // the same group as the finale, centred on screen and a little larger
+  const rs0 = trioRects(L), cy = rs0.reduce((a, r) => a + r.y, 0) / rs0.length, cx = rs0.reduce((a, r) => a + r.x, 0) / rs0.length;
+  const k = portrait() ? 1.15 : 1.1, rs = rs0.map((r) => ({ key: r.key, x: (r.x - cx) * k, y: (r.y - cy) * k + 0.3, w: r.w * k, h: r.h * k }));
+  const area = rs.reduce((a, r) => a + r.w * r.h, 0);
+  const cells = [].concat(...rs.map((r) => { const b = N * 0.85 * r.w * r.h / area; return capCells(gridSample(IMG[r.key], colsFor(IMG[r.key], b, r), r), b); }));
+  return pack(cells, { cx: 0, cy: 0.3, rects: rs });
 }
 function singularity() {
   const cells = [];
