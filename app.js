@@ -6,7 +6,7 @@
 'use strict';
 
 const EVENT_UTC = Date.UTC(2027, 0, 2, 16, 0, 0); // 02/01/2027 13:00 America/Sao_Paulo (UTC-3)
-const SHARE_TEXT = 'FESTA DE ANIVERSÁRIO · TEODORO\n02/01/2027 · 13:00 · LOTE';
+const SHARE_TEXT = 'FESTA DE ANIVERSÁRIO · TEODORO\n02/01/2027 · 13:00 · LOTE\nTRAGA SUA COOLER';
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,7 +28,7 @@ tick(); setInterval(tick, 1000);
 const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
 $('cal-google').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
   + '&text=' + encodeURIComponent('FESTA DE ANIVERSÁRIO · TEODORO')
-  + '&dates=20270102T160000Z/20270102T160000Z&location=LOTE&details=' + encodeURIComponent(location.href.split('#')[0]);
+  + '&dates=20270102T160000Z/20270102T160000Z&location=LOTE&details=' + encodeURIComponent('TRAGA SUA COOLER\n' + location.href.split('#')[0]);
 $('btn-cal').addEventListener('click', (e) => {
   e.stopPropagation();
   const m = $('cal-menu'); m.hidden = !m.hidden; $('btn-cal').setAttribute('aria-expanded', String(!m.hidden));
@@ -267,7 +267,7 @@ function layout() {
     L.scene = (img) => ({ x: 0, y: 0.6, h: 7.6, w: 7.6 * img.width / img.height });
     L.title = { kicker: { cx: 0, cy: 1.45, w: VW * 0.84 }, name: { cx: 0, cy: 0.0, w: VW * 0.94 } };
     const gh = Math.min(3.75, VW * 0.8);
-    L.final = { trio: [{ key: 't1', x: -VW * 0.3, y: 3.0, h: gh * 0.95 }, { key: 't2', x: VW * 0.25, y: 3.05, h: gh * 0.95 }, { key: 't3', x: 0, y: 2.45, h: gh }],
+    L.final = { trio: [{ key: 't1', x: -VW * 0.235, y: 3.0, h: gh * 0.95 }, { key: 't2', x: VW * 0.22, y: 3.12, h: gh * 0.95 }, { key: 't3', x: -VW * 0.02, y: 2.45, h: gh }],
       kicker: { cx: 0, cy: 0.05, w: VW * 0.8 }, name: { cx: 0, cy: -1.15, w: VW * 0.94 } };
   } else {
     const short = innerHeight < 520;
@@ -277,7 +277,7 @@ function layout() {
     L.title = { kicker: { cx: 0, cy: short ? 2.2 : 1.6, w: tw * 0.72 }, name: { cx: 0, cy: short ? 0.9 : 0.35, w: tw } };
     const nw = Math.min(VW * 0.44, 9.5);
     const gh = short ? 6.4 : 5.6, gx = -VW * 0.25, gy = short ? 0.2 : 0.9;
-    L.final = { trio: [{ key: 't1', x: gx - gh * 0.46, y: gy + 0.4, h: gh }, { key: 't2', x: gx + gh * 0.44, y: gy + 0.4, h: gh * 0.92 }, { key: 't3', x: gx, y: gy - 0.35, h: gh }], kicker: { cx: VW * 0.22, cy: short ? 3.0 : 1.9, w: nw * 0.78 }, name: { cx: VW * 0.22, cy: short ? 1.8 : 0.95, w: nw } };
+    L.final = { trio: [{ key: 't1', x: gx - gh * 0.36, y: gy + 0.4, h: gh }, { key: 't2', x: gx + gh * 0.36, y: gy + 0.5, h: gh * 0.95 }, { key: 't3', x: gx, y: gy - 0.35, h: gh }], kicker: { cx: VW * 0.22, cy: short ? 3.0 : 1.9, w: nw * 0.78 }, name: { cx: VW * 0.22, cy: short ? 1.8 : 0.95, w: nw } };
   }
   return L;
 }
@@ -431,6 +431,8 @@ function ovSet(rects) {
   ovRects = rects; const kRef = innerHeight / VH;
   ['cena', 't1', 't2', 't3'].forEach((k) => { OV[k] = OV[k] || $('ph-' + k); OV[k].classList.remove('on'); });
   rects.forEach((r) => { const st = OV[r.key].style; st.width = (r.w * kRef) + 'px'; st.zIndex = r.key === 't3' ? 3 : 1; });
+  if (rects.length) { const cx = rects.reduce((a, r) => a + r.x, 0) / rects.length, cy = rects.reduce((a, r) => a + r.y, 0) / rects.length;
+    $('trio').style.setProperty('--gx', (50 + cx * kRef / innerWidth * 100).toFixed(1) + '%'); $('trio').style.setProperty('--gy', (50 - cy * 10).toFixed(1) + '%'); }
 }
 function ovPlace() {
   if (!ovRects.length) return;
@@ -442,7 +444,7 @@ function ovPlace() {
   }
 }
 function reveal() {
-  ovRects.forEach((r) => OV[r.key].classList.add('on')); ovOn = true;
+  ovRects.forEach((r) => OV[r.key].classList.add('on')); ovOn = true; $('trio').classList.toggle('lit', phase === PH.length - 1);
   // the character figure dissolves under the sharp photo; the name (final) stays in particles
   const from = curT.figFrom || 0, to = curT.figTo || N;
   for (let i = from; i < to; i++) if (!DUST[i]) TC[i * 4 + 3] = 0;
